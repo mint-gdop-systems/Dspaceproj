@@ -665,19 +665,6 @@ const MetadataEditor = () => {
 		setSplitNames(newNames);
 	};
 
-	const getSameOriginMediaUrl = (url) => {
-		if (!url) return url;
-		try {
-			const parsedUrl = new URL(url, window.location.origin);
-			if (parsedUrl.pathname.startsWith("/media/")) {
-				return `${parsedUrl.pathname}${parsedUrl.search}${parsedUrl.hash}`;
-			}
-			return parsedUrl.href;
-		} catch {
-			return url;
-		}
-	};
-
 	const handleSplitSubmit = async () => {
 		if (!selectedFile) return;
 		try {
@@ -700,9 +687,11 @@ const MetadataEditor = () => {
 				const newFiles = [];
 				for (const fileData of data.files) {
 					try {
-						// Fetch the file blob to have a local File object
-						const res = await fetch(getSameOriginMediaUrl(fileData.url));
-						const blob = await res.blob();
+						// Decode the inline base64 PDF into a local File object
+						const bytes = Uint8Array.from(atob(fileData.content), (c) =>
+							c.charCodeAt(0),
+						);
+						const blob = new Blob([bytes], { type: "application/pdf" });
 
 						const newFileItem = {
 							id: `file-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,

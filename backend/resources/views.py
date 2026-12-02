@@ -945,34 +945,31 @@ def pdf_split(request):
             # If it returns 1 part, it means no split happened.
             pass
 
-        # Save to media folder
+        # Return parts inline (base64) instead of persisting them to MEDIA_ROOT
+        import base64
         import time
 
         timestamp = int(time.time())
-        media_path = settings.MEDIA_ROOT
-        if not os.path.exists(media_path):
-            os.makedirs(media_path)
-
-        base_name = file_obj.name.replace(".pdf", "").replace(".PDF", "")
+        base_name = os.path.splitext(os.path.basename(file_obj.name))[0]
 
         response_files = []
 
         for i, part in enumerate(parts):
             # Determine filename
             if i < len(custom_names) and custom_names[i]:
-                name = custom_names[i]
+                name = os.path.basename(str(custom_names[i]))
             else:
                 name = f"{base_name}_part{i + 1}_{timestamp}"
 
             if not name.lower().endswith(".pdf"):
                 name += ".pdf"
 
-            file_path = media_path / name
-            with open(file_path, "wb") as f:
-                f.write(part.getvalue())
-
-            url = f"{settings.MEDIA_URL}{name}"
-            response_files.append({"name": name, "url": url})
+            response_files.append(
+                {
+                    "name": name,
+                    "content": base64.b64encode(part.getvalue()).decode("ascii"),
+                }
+            )
 
         return Response({"message": "Split successful", "files": response_files})
 
@@ -998,29 +995,7 @@ def pdf_merge(request):
 
         output_stream = merge_pdfs(files)
 
-        # Save to media folder
-        try:
-            import time
-
-            timestamp = int(time.time())
-            filename = f"merged_{timestamp}.pdf"
-            media_path = settings.MEDIA_ROOT
-            if not os.path.exists(media_path):
-                os.makedirs(media_path)
-
-            file_path = media_path / filename
-            with open(file_path, "wb") as f:
-                f.write(output_stream.getvalue())
-
-            print(f"Saved merged file to: {file_path}")
-
-            # Reset stream for response
-            output_stream.seek(0)
-
-        except Exception as save_err:
-            print(f"Warning: Failed to save merged file locally: {save_err}")
-            output_stream.seek(0)
-
+        output_stream.seek(0)
         response = FileResponse(output_stream, content_type="application/pdf")
         response["Content-Disposition"] = 'attachment; filename="merged.pdf"'
         return response
