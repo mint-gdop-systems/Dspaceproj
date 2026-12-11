@@ -15,6 +15,7 @@ RUN apt-get update && apt-get install -y \
     libtiff-dev \
     zlib1g-dev \
     python3-pil \
+    poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /usr/src/app/backend
@@ -25,8 +26,8 @@ COPY . .
 
 EXPOSE 8000
 CMD ["sh", "-c", "\
-        python manage.py migrate && \
-        gunicorn backend.wsgi:application \
-        --timeout 600 \
-        --bind 0.0.0.0:8000" \
+    python manage.py migrate && \
+    gunicorn backend.wsgi:application \
+    --timeout 600 \
+    --bind 0.0.0.0:8000" \
     ]
